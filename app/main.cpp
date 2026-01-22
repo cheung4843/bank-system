@@ -1,68 +1,49 @@
 #include <iostream>
-#include <vector>
-#include <future>
-#include <numeric>
+#include <thread>
+#include <chrono>
 #include "Bank.hpp"
 
 /**
- * 階段二模擬：併發環境下的帳戶操作
- * 根據 Effective Modern C++ Item 35, 36
+ * 階段三演示：稽核系統與弱引用快取
+ * 根據 Effective Modern C++ Item 19, 20
  */
-
-void stressTest() {
-    Bank myBank;
-    const int accountID = 1001;
-    myBank.openSavingsAccount(accountID, "Concurrent Alice", 1000.0);
-
-    auto accountOpt = myBank.getAccount(accountID);
-    if (!accountOpt) return;
-    
-    Account& aliceAcc = accountOpt->get();
-
-    const int numThreads = 10;
-    const int operationsPerThread = 1000;
-    const double depositAmount = 10.0;
-
-    std::cout << "\n--- Starting Concurrent Stress Test ---" << std::endl;
-    std::cout << "Initial Balance: $" << aliceAcc.getBalance() << std::endl;
-    std::cout << "Launching " << numThreads << " threads to deposit $" << depositAmount 
-              << " each, " << operationsPerThread << " times..." << std::endl;
-
-    // Item 35, 36: 使用 std::async 搭配 std::launch::async 確保真正併發
-    std::vector<std::future<void>> futures;
-    
-    for (int i = 0; i < numThreads; ++i) {
-        futures.push_back(std::async(std::launch::async, [&aliceAcc, operationsPerThread, depositAmount]() {
-            for (int j = 0; j < operationsPerThread; ++j) {
-                aliceAcc.deposit(depositAmount);
-            }
-        }));
-    }
-
-    // 等待所有任務完成
-    for (auto& f : futures) {
-        f.get();
-    }
-
-    double expectedBalance = 1000.0 + (numThreads * operationsPerThread * depositAmount);
-    double actualBalance = aliceAcc.getBalance();
-
-    std::cout << "Test Completed." << std::endl;
-    std::cout << "Expected Balance: $" << expectedBalance << std::endl;
-    std::cout << "Actual Balance:   $" << actualBalance << std::endl;
-
-    if (actualBalance == expectedBalance) {
-        std::cout << "SUCCESS: Mutex successfully protected the balance!" << std::endl;
-    } else {
-        std::cout << "FAILURE: Data race detected!" << std::endl;
-    }
-}
 
 int main() {
     try {
-        stressTest();
+        Bank myBank;
+
+        std::cout << "--- Phase 3: Audit System & Weak Pointer Cache ---\n";
+
+        // 1. 開啟帳戶 (稽核系統會紀錄)
+        myBank.openSavingsAccount(1001, "Alice", 500.0);
+        myBank.openCheckingAccount(2001, "Bob", 200.0);
+
+        // 2. 執行交易 (非同步紀錄)
+        myBank.deposit(1001, 150.0);
+        myBank.withdraw(2001, 250.0);
+        myBank.withdraw(1001, 50.0);
+
+        // 3. 測試快取命中
+        std::cout << "\n[Main] Requesting Alice (1001) from cache...\n";
+        auto alice = myBank.getAccountFromCache(1001);
+        if (alice) {
+            std::cout << "[Main] Found in cache: " << (*alice)->getOwnerName() 
+                      << " with balance $" << (*alice)->getBalance() << "\n";
+        }
+
+        // 4. 測試快取失效 (雖然目前沒有 delete 帳戶的 API，但邏輯已建立)
+        // 在真實場景中，若 accounts.erase(1001) 被呼叫，
+        // 則下一次 getAccountFromCache(1001) 的 lock() 將回傳 nullptr。
+
+        // 5. 等待稽核日誌輸出完畢
+        std::cout << "\n[Main] Waiting for audit logs to process...\n";
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+        std::cout << "\n--- End of Phase 3 Demo ---\n";
+
     } catch (const std::exception& e) {
         std::cerr << "Exception: " << e.what() << std::endl;
     }
+
     return 0;
 }
