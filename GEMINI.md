@@ -2,7 +2,7 @@
 
 ## 📅 專案進度
 - [x] **階段一：核心架構 (單執行緒)** - *2026-01-22*
-- [ ] **階段二：併發整合 (多執行緒)** - *進行中*
+- [x] **階段二：併發整合 (多執行緒)** - *2026-01-22*
 - [ ] **階段三：進階功能與優化** - *待開始*
 
 ## 🛠️ 技術決策紀錄 (符合 Effective Modern C++)
@@ -16,9 +16,10 @@
 - **決策**: 查找功能回傳 `std::optional<std::reference_wrapper<Account>>`。
 - **原因**: 避免回傳原始指標（nullptr），強制呼叫者檢查結果（C++17 特性）。使用 `reference_wrapper` 是因為 `std::optional` 不能直接包裹引用。
 
-### 3. 執行緒安全 (初步)
-- **決策**: 在 `Account` 基類中使用 `mutable std::mutex`。
-- **原因**: 根據 **Item 16**，為了保證 `const` 成員函式（如 `getBalance`）在併發環境下也是安全的，必須使用 mutex 鎖定讀寫操作。
+### 3. 執行緒安全
+- **決策**: 在 `Account` 基類中使用 `mutable std::mutex` 並搭配 `std::lock_guard`。
+- **原因**: 根據 **Item 16**，確保 `const` 成員函式與非 `const` 函式在多執行緒環境下的數據一致性。
+- **併發模型**: 根據 **Item 35 & 36**，使用 `std::async(std::launch::async, ...)` 實作任務型併發。
 
 ## 📂 目前目錄結構
 ```text
