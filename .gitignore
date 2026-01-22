@@ -1,0 +1,37 @@
+# --- Build Artifacts ---
+build/
+bin/
+out/
+*.exe
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.pdb
+
+# --- CMake ---
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+Testing/
+Makefile
+cmake_install.cmake
+install_manifest.txt
+compile_commands.json
+
+# --- IDEs ---
+.vscode/
+.vs/
+.idea/
+*.swp
+*.swo
+*.user
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+
+# --- Gemini/AI Temporary Files ---
+.gemini/
